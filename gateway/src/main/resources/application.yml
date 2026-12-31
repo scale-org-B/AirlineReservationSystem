@@ -1,0 +1,159 @@
+server:
+  port: 8443
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: gateway
+  main:
+    allow-bean-definition-overriding: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://${app.auth-server}:${app.auth-server-port}
+  cloud:
+    gateway:
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+        - AddResponseHeader=Access-Control-Allow-Origin, *
+      filter:
+        add-response-header:
+          enabled: true
+server.ssl:
+  key-store-type: PKCS12
+  key-store: classpath:keystore/edge.p12
+  key-store-password: password
+  key-alias: localhost
+
+app:
+  eureka-username: u
+  eureka-password: p
+  eureka-server: ${EUREKA_HOST}
+  eureka-port: ${EUREKA_PORT}
+  auth-server: ${AUTH_SERVER_HOST}
+  auth-server-port: ${AUTH_PORT}
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: "http://${app.eureka-username}:${app.eureka-password}@${app.eureka-server}:${app.eureka-port}/eureka/"
+    initialInstanceInfoReplicationIntervalSeconds: 5
+    registryFetchIntervalSeconds: 5
+  instance:
+    leaseRenewalIntervalInSeconds: 5
+    leaseExpirationDurationInSeconds: 5
+
+spring.cloud.gateway.routes:
+
+  - id: oauth2-server
+    uri: lb://auth-server
+    predicates:
+      - Path=/oauth2/**
+
+  - id: oauth2-login
+    uri: lb://auth-server
+    predicates:
+      - Path=/login/**
+
+  - id: oauth2-error
+    uri: lb://auth-server
+    predicates:
+      - Path=/error/**
+
+  - id: oauth2-user
+    uri: lb://auth-server
+    predicates:
+      - Path=/users/**
+
+  - id: airline-airport
+    uri: lb://airline-booking-service
+    predicates:
+      - Path=/api/airports/**
+
+  - id: airline-airport-root
+    uri: lb://airline-booking-service
+    predicates:
+      - Path=/api/airports
+
+  - id: airline-booking
+    uri: lb://airline-booking-service
+    predicates:
+      - Path=/api/bookings/**
+
+  - id: airline-booking-root
+    uri: lb://airline-booking-service
+    predicates:
+      - Path=/api/bookings
+
+  - id: airline-flight
+    uri: lb://airline-booking-service
+    predicates:
+      - Path=/api/flights/**
+
+  - id: airline-scheduled-flight
+    uri: lb://airline-booking-service
+    predicates:
+      - Path=/api/scheduled-flights/**
+
+  - id: eureka-api
+    uri: http://${app.eureka-server}:8761
+    predicates:
+      - Path=/eureka/api/{segment}
+    filters:
+      - SetPath=/eureka/{segment}
+
+  - id: eureka-web-start
+    uri: http://${app.eureka-server}:8761
+    predicates:
+      - Path=/eureka/
+    filters:
+      - SetPath=/
+
+  - id: eureka-web-other
+    uri: http://${app.eureka-server}:8761
+    predicates:
+      - Path=/eureka/**
+
+  - id: host_route_200
+    uri: http://httpstat.us
+    predicates:
+      - Host=i.feel.lucky:8080
+      - Path=/headerrouting/**
+    filters:
+      - SetPath=/200
+
+  - id: host_route_418
+    uri: http://httpstat.us
+    predicates:
+      - Host=im.a.teapot:8080
+      - Path=/headerrouting/**
+    filters:
+      - SetPath=/418
+
+  - id: host_route_501
+    uri: http://httpstat.us
+    predicates:
+      - Path=/headerrouting/**
+    filters:
+      - SetPath=/501
+
+management.endpoint.gateway.enabled: true
+management.endpoint.health.show-details: "ALWAYS"
+management.endpoints.web.exposure.include: "*"
+
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.gateway.route.RouteDefinitionRouteLocator: INFO
+    org.springframework.cloud.gateway: TRACE
+    org.springframework.web.server.adapter.HttpWebHandlerAdapter: TRACE
+
+---
+#spring.config.activate.on-profile: docker
+#
+#app:
+#  eureka-server: eureka
+#  auth-server: auth-server

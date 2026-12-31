@@ -1,0 +1,58 @@
+<div class="loader-container" *ngIf="displayModal">
+  <div class="spinner-border text-light spinner-custom" role="status"></div>
+  <h3>Loading</h3>
+</div>
+
+<div class="All container">
+  <h1>SCHEDUAL MANAGEMENT</h1>
+  <div class="d-grid mt-4">
+    <button mat-mini-fab color="primary" class="btn-outline-primary" (click)="goToAddSchedual()" aria-label="Add Flight">
+      <mat-icon>add</mat-icon>
+    </button>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Flight Number</th>
+          <th>Carrier Name</th>
+          <th>Flight Model</th>
+          <th>Departure From</th>
+          <th>Arrive At</th>
+          <th>Departure Time</th>
+          <th>Arrival Time</th>
+          <th>Economic Class Price</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody *ngIf="scheduledFlights.length">
+        <tr *ngFor="let sl of scheduledFlights">
+          <td>{{sl.flight.flightNo}}</td>
+          <td>{{sl.flight.carrierName}}</td>
+          <td>{{sl.flight.flightModel}}</td>
+          <td>{{sl.schedule.srcAirport.name}}</td>
+          <td>{{sl.schedule.dstnAirport.name}}</td>
+          <td>{{sl.schedule.deptDateTime}}</td>
+          <td>{{sl.schedule.arrDateTime}}</td>
+          <td>{{sl.economicPrice}}</td>
+          <td>
+            <div class="mini-button">
+              <button mat-mini-fab color="primary">
+                <mat-icon>edit</mat-icon>
+              </button>
+            </div>
+
+            <div class="mini-button">
+              <button mat-mini-fab color="warn" >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
